@@ -25,6 +25,24 @@ def table_lines(rows):
             yield index, " | ".join(pairs)
 
 
+def column_text(layout):
+    """Read aligned multi-column runs down each column before moving right."""
+    columns = []
+    for line in layout.splitlines():
+        parts = [part for part in re.split(r" {4,}", line.strip()) if part]
+        if not parts:
+            continue
+        if len(parts) != len(columns):
+            for column in columns:
+                yield from column
+            columns = [[] for _ in parts]
+        for column, part in zip(columns, parts):
+            if not part.isdecimal():
+                column.append(part)
+    for column in columns:
+        yield from column
+
+
 def read_native(path):
     """Low-resource profile used in the integration suite. Detect ruled tables locally."""
     import pdfplumber
@@ -40,10 +58,8 @@ def read_native(path):
             for table in tables:
                 body = body.outside_bbox(table.bbox)
             text = body.extract_text(layout=True) or ""
-            for line in text.splitlines():
-                for column in re.split(r" {4,}", line.strip()):
-                    if column and not column.isdecimal():
-                        yield Passage(number, "", column, "text")
+            for line in column_text(text):
+                yield Passage(number, "", line, "text")
             if not text.strip() and not tables and shutil.which("tesseract"):
                 from io import BytesIO
                 image = BytesIO()
