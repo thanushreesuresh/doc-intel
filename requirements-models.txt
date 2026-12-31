@@ -1,4 +1,4 @@
 -r requirements.txt
-docling>=2.30,<3
-sentence-transformers>=3.4,<6
+docling==2.159.2
+sentence-transformers==5.7.0
 

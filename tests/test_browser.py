@@ -26,8 +26,9 @@ def stop(process):
 @pytest.mark.browser
 def test_upload_question_and_cited_page(workspace):
     assert Path("frontend/dist/index.html").exists(), "Build frontend before the browser suite."
-    env = dict(os.environ, DOCINTEL_FILES=str(workspace.files), PDF_PARSER="native",
-               EMBEDDING_PROVIDER="test", GENERATION_PROVIDER="test")
+    models = os.getenv("DOCINTEL_E2E_MODELS") == "1"
+    env = dict(os.environ, DOCINTEL_FILES=str(workspace.files), PDF_PARSER="docling" if models else "native",
+               EMBEDDING_PROVIDER="bge" if models else "test", GENERATION_PROVIDER="test")
     with ExitStack() as resources:
         # Let the OS allocate a port, then pass the bound socket directly to Uvicorn.
         listener = resources.enter_context(socket.socket())
@@ -59,8 +60,8 @@ def test_upload_question_and_cited_page(workspace):
         page.get_by_label("Select PDF files").set_input_files([PAPERS / "trial.pdf", PAPERS / "comparison.pdf"])
         trial = page.get_by_role("checkbox", name="trial.pdf")
         other = page.get_by_role("checkbox", name="comparison.pdf")
-        expect(trial).to_be_enabled(timeout=30000)
-        expect(other).to_be_enabled(timeout=30000)
+        expect(trial).to_be_enabled(timeout=600000 if models else 30000)
+        expect(other).to_be_enabled(timeout=600000 if models else 30000)
         trial.check()
         expect(other).not_to_be_checked()
         page.get_by_label("Question", exact=True).fill("What was Group B's median latency at week 8?")
