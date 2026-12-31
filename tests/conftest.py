@@ -24,4 +24,3 @@ def workspace(tmp_path, monkeypatch):
             yield Settings(url, tmp_path / "originals", 2*1024*1024, "native", "test", "test")
         finally:
             server.cleanup()
-

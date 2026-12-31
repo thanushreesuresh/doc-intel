@@ -10,4 +10,3 @@ it('accepts a bodyless delete response', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, {status: 204})));
   expect(await api('documents/one', {method: 'DELETE'})).toBeUndefined();
 });
-

@@ -11,4 +11,3 @@ def upgrade():
 
 def downgrade():
     op.execute("ALTER TABLE passages DROP COLUMN region")
-

@@ -110,4 +110,3 @@ def parse(path, parser, pages):
     readable = {p.page for p in passages}
     warnings = [f"PDF page {n} has no readable evidence." for n in range(1, pages + 1) if n not in readable]
     return passages, warnings
-

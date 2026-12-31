@@ -86,4 +86,3 @@ def retrieve(db, ask, model):
     """, (ids,)).fetchall()
     by_id = {r["id"]: Evidence.model_validate(r) for r in rows}
     return [by_id[key] for key in ids]
-

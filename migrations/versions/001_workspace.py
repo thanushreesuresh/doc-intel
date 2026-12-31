@@ -49,4 +49,3 @@ def upgrade():
 
 def downgrade():
     op.execute("DROP TABLE file_cleanup, job_versions, jobs, chunks, passages, versions, documents")
-

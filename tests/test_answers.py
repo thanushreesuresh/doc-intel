@@ -23,4 +23,3 @@ def test_unknown_id_and_wrong_unit_cannot_be_published():
 
     result = answer(ASK, [ROW], Faulty())
     assert result.status == "partial" and len(result.claims) == 1
-

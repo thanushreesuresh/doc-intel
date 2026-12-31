@@ -67,4 +67,3 @@ Use `python -m pytest -m "not browser"` for the backend suite. The browser test 
 | Approved architecture and later milestones | [Build guide](docs/BUILD_GUIDE.md) |
 
 The API exposes interactive documentation at [localhost:8000/docs](http://127.0.0.1:8000/docs). Live hosted generation is deferred. The extractive test adapter is deliberately conservative and does not measure general-purpose model answer quality.
-

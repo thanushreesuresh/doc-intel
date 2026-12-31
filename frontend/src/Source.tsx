@@ -46,4 +46,3 @@ export function Source({ source }: { source: Evidence | null }) {
     </> : <p className="hint">Choose a citation to inspect its passage and PDF page.</p>}
   </aside>;
 }
-

@@ -19,4 +19,3 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? undefined as T : res.json();
 }
 export const errorMessage = (err: unknown) => err instanceof Error ? err.message : 'Request failed.';
-

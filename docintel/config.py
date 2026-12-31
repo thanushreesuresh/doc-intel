@@ -22,4 +22,3 @@ class Settings:
             os.getenv("EMBEDDING_PROVIDER", "bge"),
             os.getenv("GENERATION_PROVIDER", "test"),
         )
-

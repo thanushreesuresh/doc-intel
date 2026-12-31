@@ -41,4 +41,3 @@ def stage_pdf(stream, directory, limit):
         yield path, digest.hexdigest(), pages
     finally:
         path.unlink(missing_ok=True)
-

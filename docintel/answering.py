@@ -42,4 +42,3 @@ def answer(ask, evidence, provider):
         gaps.append(GAP)
     status = ("partial" if gaps else "answered") if claims else "insufficient_evidence"
     return Answer(status=status, claims=claims, gaps=gaps)
-

@@ -126,4 +126,3 @@ def create_app(settings=None):
     if build.is_dir():
         app.mount("/", StaticFiles(directory=build, html=True), name="workspace")
     return app
-

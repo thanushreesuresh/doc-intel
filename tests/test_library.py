@@ -43,4 +43,3 @@ def test_expired_worker_cannot_publish(workspace):
     api.delete("/api/documents/" + doc["id"])
     with connect(workspace) as db:
         assert not owns(db, second)
-

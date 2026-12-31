@@ -41,4 +41,3 @@ def cleanup_files(settings):
         for row in ids:
             (settings.files / (row["document_id"] + ".pdf")).unlink(missing_ok=True)
             db.execute("DELETE FROM file_cleanup WHERE document_id=%s", (row["document_id"],))
-

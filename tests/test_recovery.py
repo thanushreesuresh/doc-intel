@@ -69,4 +69,3 @@ def test_atomic_reindex_preserves_evidence_and_question_failure_is_distinct(work
     worker.run_one(replace(workspace, generation="unavailable"))
     assert client.get("/api/jobs/" + job).json()["status"] == "failed"
     assert client.get("/api/analyses/" + job).status_code == 409
-

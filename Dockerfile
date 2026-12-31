@@ -25,4 +25,3 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libgli
     && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu torchvision==0.23.0+cpu \
     && pip install --no-cache-dir -r requirements-models.txt
-

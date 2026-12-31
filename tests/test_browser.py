@@ -83,4 +83,3 @@ def test_upload_question_and_cited_page(workspace):
         expect(cite).to_have_count(0)
         expect(page.locator("canvas")).to_have_count(0)
         assert errors == []
-
