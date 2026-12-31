@@ -1,6 +1,6 @@
 # DocIntel build guide
 
-**Status — proposed for review.** Implementation starts after the project owner approves this plan and provides the GitHub repository URL. The task IDs below can become issues in that repository.
+**Status — Milestone 1 approved for local implementation.** The owner deferred the hosted provider key and requested verification with the test adapter. See the [workspace README](../README.md) for the implemented startup and test commands. Later milestones remain planned.
 
 ## 1. What the first release should do
 
