@@ -20,6 +20,7 @@ class Evidence(BaseModel):
     page: int = Field(ge=1)
     section: str
     text: str
+    region: tuple[float, float, float, float] | None = None
 
 
 class ProposedClaim(BaseModel):

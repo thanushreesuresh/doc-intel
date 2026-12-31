@@ -34,7 +34,12 @@ export function Source({ source }: { source: Evidence | null }) {
       <h3>Original paper</h3>
       {state === 'loading' && <p role="status">Opening page…</p>}
       {state === 'failed' && <p role="alert">The PDF page could not be displayed.</p>}
-      <canvas ref={canvas} data-state={state} aria-label={'Original PDF page ' + source.page} />
+      <div className="pdf-page"><canvas ref={canvas} data-state={state} aria-label={'Original PDF page ' + source.page} />
+        {state === 'ready' && source.region && <span aria-label="Cited region" className="region" style={{
+          left: 100*source.region[0] + '%', top: 100*source.region[1] + '%',
+          width: 100*(source.region[2]-source.region[0]) + '%', height: 100*(source.region[3]-source.region[1]) + '%'
+        }} />}
+      </div>
       <a href={'/api/versions/' + source.version_id + '/file#page=' + source.page} target="_blank" rel="noreferrer">Open original PDF</a>
     </> : <p className="hint">Choose a citation to inspect its passage and PDF page.</p>}
   </aside>;

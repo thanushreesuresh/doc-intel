@@ -11,3 +11,5 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #2
 @media(max-width:860px){main{grid-template-columns:220px minmax(0,1fr)}.source{grid-column:1/-1;border-top:1px solid #ccd4d3}.source canvas{max-width:650px;display:block}}
 @media(max-width:580px){main{display:block}.questions{border:0;border-block:1px solid #ccd4d3}main>aside,main>section{padding:18px}.paper{padding:8px 0}header{padding:10px 18px}}
 
+
+.pdf-page{position:relative;max-width:700px}.pdf-page canvas{display:block}.region{position:absolute;pointer-events:none;background:rgb(41 159 137 / 18%);outline:1px solid #328b7e}.pdf-page canvas{max-width:100%}

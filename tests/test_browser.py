@@ -71,6 +71,7 @@ def test_upload_question_and_cited_page(workspace):
         page.keyboard.press("Enter")
         expect(page.locator("blockquote")).to_contain_text("Median latency (ms): 120")
         expect(page.get_by_label("Original PDF page 4")).to_have_attribute("data-state", "ready", timeout=15000)
+        expect(page.get_by_label("Cited region")).to_be_visible()
         if screenshot := os.getenv("DOCINTEL_TEST_SCREENSHOT"):
             page.screenshot(path=screenshot)
         page.set_viewport_size({"width": 390, "height": 844})

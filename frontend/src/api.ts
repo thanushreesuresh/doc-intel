@@ -3,7 +3,7 @@ export interface Paper {
   status: 'queued' | 'running' | 'ready' | 'failed'; warnings: string[]; error: string | null;
 }
 export interface Evidence {
-  id: string; version_id: string; filename: string; page: number; section: string; text: string;
+  id: string; version_id: string; filename: string; page: number; section: string; text: string; region?: [number, number, number, number] | null;
 }
 export interface Answer {
   status: 'answered' | 'partial' | 'insufficient_evidence'; question: string;

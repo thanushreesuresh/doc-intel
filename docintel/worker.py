@@ -58,7 +58,7 @@ def index_document(settings, job, model):
             records = None
     if records is None:
         items, warnings = parse(settings.files / (source["document_id"] + ".pdf"), source["parser"], source["pages"])
-        records = [dict(id=new_id(), page=i.page, text=i.text, section=i.section, method=i.method) for i in items]
+        records = [dict(id=new_id(), page=i.page, text=i.text, section=i.section, method=i.method, region=i.region) for i in items]
     chunks = [(r["id"], chunk) for r in records for chunk in model.chunks(r["text"])]
     with connect(settings) as db:
         # Stage batches privately. No partial index becomes available to readers.
@@ -74,8 +74,9 @@ def index_document(settings, job, model):
             if job["kind"] == "reindex":
                 db.execute("DELETE FROM chunks USING passages p WHERE chunks.passage_id=p.id AND p.version_id=%s", (vid,))
             else:
-                cursor.executemany("INSERT INTO passages(id,version_id,page,section,text,method) VALUES (%s,%s,%s,%s,%s,%s)",
-                                   [(r["id"], vid, r["page"], r["section"], r["text"], r["method"]) for r in records])
+                cursor.executemany("INSERT INTO passages(id,version_id,page,section,text,method,region) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                                   [(r["id"], vid, r["page"], r["section"], r["text"], r["method"],
+                                     list(r["region"]) if r["region"] else None) for r in records])
             db.execute("INSERT INTO chunks(passage_id,text,embedding) SELECT * FROM pending_chunks")
             db.execute("UPDATE versions SET indexed_with=%s, warnings=%s WHERE id=%s",
                        (model.revision, Jsonb(warnings), vid))

@@ -12,16 +12,17 @@ class Passage:
     section: str
     text: str
     method: str
+    region: tuple[float, float, float, float] | None = None
 
 
 def table_lines(rows):
     if not rows:
         return
     headers = [str(cell or "").strip() for cell in rows[0]]
-    for row in rows[1:]:
+    for index, row in enumerate(rows[1:], 1):
         pairs = [f"{key}: {str(value).strip()}" for key, value in zip(headers, row) if value]
         if pairs:
-            yield " | ".join(pairs)
+            yield index, " | ".join(pairs)
 
 
 def read_native(path):
@@ -31,8 +32,10 @@ def read_native(path):
         for number, page in enumerate(pdf.pages, 1):
             tables = page.find_tables()
             for table in tables:
-                for line in table_lines(table.extract()):
-                    yield Passage(number, "Table", line, "table")
+                for index, line in table_lines(table.extract()):
+                    left, top, right, bottom = table.rows[index].bbox
+                    box = (left/page.width, top/page.height, right/page.width, bottom/page.height)
+                    yield Passage(number, "Table", line, "table", box)
             body = page
             for table in tables:
                 body = body.outside_bbox(table.bbox)
@@ -72,15 +75,17 @@ def read_docling(path):
             # Never attribute a multi-page item to a guessed page.
             continue
         page = provenance[0].page_no
+        size = result.document.pages[page].size
+        box = provenance[0].bbox.to_top_left_origin(size.height).normalized(size).as_tuple()
         label = item.label.value
         if label in {"section_header", "title"}:
             section = item.text
         if label == "table":
             rows = [[cell.text for cell in row] for row in item.data.grid]
-            for line in table_lines(rows):
-                yield Passage(page, section, line, "table")
+            for _, line in table_lines(rows):
+                yield Passage(page, section, line, "table", box)
         elif label not in {"page_footer", "page_header"} and (text := getattr(item, "text", "").strip()):
-            yield Passage(page, section, text, "docling")
+            yield Passage(page, section, text, "docling", box)
 
 
 def parse(path, parser, pages):
