@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      PDF_PARSER: native
+      EMBEDDING_PROVIDER: test
+  worker:
+    build:
+      target: local
+    environment:
+      PDF_PARSER: native
+      EMBEDDING_PROVIDER: test

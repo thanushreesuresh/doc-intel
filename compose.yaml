@@ -1,0 +1,63 @@
+name: docintel
+x-app: &app
+  build:
+    context: .
+    target: local
+  environment: &settings
+    DATABASE_URL: postgresql://docintel:docintel@db:5432/docintel
+    DOCINTEL_FILES: /storage/originals
+    PDF_PARSER: docling
+    EMBEDDING_PROVIDER: bge
+    GENERATION_PROVIDER: test
+  volumes:
+    - originals:/storage/originals
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: docintel
+      POSTGRES_PASSWORD: docintel
+      POSTGRES_DB: docintel
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docintel -d docintel"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  worker:
+    <<: *app
+    build:
+      context: .
+      target: models
+    environment:
+      <<: *settings
+      HF_HOME: /models/huggingface
+      XDG_CACHE_HOME: /models/cache
+    volumes:
+      - originals:/storage/originals
+      - models:/models
+    command: ["python", "-m", "docintel.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  originals:
+  postgres:
+  models:
+
