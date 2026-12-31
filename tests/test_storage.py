@@ -18,3 +18,16 @@ def test_rejection_cleans_staging(tmp_path, body, limit):
         pytest.fail("rejected content was accepted")
     assert not list(tmp_path.iterdir())
 
+
+
+def test_encrypted_pdf_rejected_before_storage(tmp_path):
+    from pypdf import PdfWriter
+    with PdfWriter() as writer:
+        writer.add_blank_page(width=100, height=100)
+        writer.encrypt("test-fixture")
+        buf = BytesIO()
+        writer.write(buf)
+    buf.seek(0)
+    with pytest.raises(InvalidPDF, match="encryption"), stage_pdf(buf, tmp_path, 10000):
+        pytest.fail("encrypted content was accepted")
+    assert not list(tmp_path.iterdir())
