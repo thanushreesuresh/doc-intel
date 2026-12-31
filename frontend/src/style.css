@@ -1,0 +1,13 @@
+:root{font-family:system-ui,sans-serif;color:#172e2c;background:white;line-height:1.5;font-size:16px}
+*{box-sizing:border-box}body{margin:0}header{background:#104a44;color:white;font:2rem Georgia,serif;padding:12px 26px}
+main{display:grid;grid-template-columns:minmax(210px,22fr) minmax(300px,40fr) minmax(300px,38fr);min-height:calc(100vh - 60px)}
+main>aside,main>section{padding:22px;min-width:0}.library{background:#f6f8f8}.questions{border-inline:1px solid #ccd4d3}
+h1,h2{font:600 clamp(1.65rem,2.1vw,2.25rem) Georgia,serif;margin:0 0 18px;border-bottom:1px solid #bcc7c6;padding-bottom:16px}
+h3{font-size:1rem;margin:18px 0 8px}label{font-weight:600}button,textarea,input{font:inherit}button,a{cursor:pointer;color:#105950}button{border:0;background:transparent;padding:3px 6px}.primary{background:#145c51;color:white;border-radius:5px;font-weight:600;padding:9px 24px}.primary:disabled{background:#dce4e2;color:#485d58;cursor:default}
+.upload{width:100%;margin:3px 0 20px}.paper{padding:13px 0;border-top:1px solid #ccd4d3}.paper label{display:flex;gap:8px;align-items:baseline;overflow-wrap:anywhere}input[type=checkbox]{accent-color:#126052}.paper small{display:block;margin-left:25px}small,.hint,.adapter{color:#506361}.actions{margin-left:20px;font-size:.85rem}.actions button,.citation{text-decoration:underline;text-underline-offset:3px}
+textarea{display:block;width:100%;margin:8px 0;border:1px solid #99aca9;border-radius:5px;padding:12px;color:inherit;resize:vertical}.form-actions,.source-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}.adapter{font-size:.8rem;margin:18px 0 28px}
+.source-meta{justify-content:flex-start;border-bottom:1px solid #ccd4d3;padding-bottom:10px;overflow-wrap:anywhere}.source-meta span{border-left:1px solid #bbc8c6;padding-left:12px}blockquote{margin:0;background:#f5f8f7;border:1px solid #c6d1cd;border-radius:5px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}.source canvas{width:100%;height:auto;border:1px solid #c6d1cd}.source canvas:not([data-state=ready]){display:none}.error{background:#fff1e8;padding:10px 24px}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #25877a;outline-offset:3px}
+@media(max-width:860px){main{grid-template-columns:220px minmax(0,1fr)}.source{grid-column:1/-1;border-top:1px solid #ccd4d3}.source canvas{max-width:650px;display:block}}
+@media(max-width:580px){main{display:block}.questions{border:0;border-block:1px solid #ccd4d3}main>aside,main>section{padding:18px}.paper{padding:8px 0}header{padding:10px 18px}}
+
