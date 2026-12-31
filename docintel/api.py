@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from docintel.config import Settings
-from docintel.contracts import Ask, Evidence
+from docintel.contracts import Ask, Evidence, JobReceipt, JobStatus, LibraryDocument, QuestionResult, UploadReceipt
 from docintel.db import cleanup_files, connect, enqueue, new_id
 from docintel.storage import InvalidPDF, stage_pdf
 
@@ -33,7 +33,7 @@ def create_app(settings=None):
             db.execute("SELECT id FROM versions LIMIT 0")
         return {"status": "ok", "provider": cfg.generation}
 
-    @app.post("/api/documents", status_code=202)
+    @app.post("/api/documents", status_code=202, response_model=UploadReceipt)
     def upload(file: UploadFile):
         name = Path((file.filename or "document.pdf").replace("\\", "/")).name[:255]
         try:
@@ -59,7 +59,7 @@ def create_app(settings=None):
         except InvalidPDF as error:
             raise HTTPException(413 if "limit" in str(error) else 422, str(error)) from error
 
-    @app.get("/api/documents")
+    @app.get("/api/documents", response_model=list[LibraryDocument])
     def documents():
         with connect(cfg) as db:
             return db.execute(LIBRARY + " ORDER BY d.created_at, d.id").fetchall()
@@ -88,7 +88,7 @@ def create_app(settings=None):
             db.execute("DELETE FROM documents WHERE id=%s", (did,))
         cleanup_files(cfg)
 
-    @app.post("/api/analyses", status_code=202)
+    @app.post("/api/analyses", status_code=202, response_model=JobReceipt)
     def ask(request: Ask):
         versions = sorted(set(request.version_ids))
         with connect(cfg) as db:
@@ -98,13 +98,13 @@ def create_app(settings=None):
                 raise HTTPException(409, "Select indexed PDFs and try again.")
             return {"job_id": enqueue(db, "question", request.model_dump(), versions)}
 
-    @app.get("/api/jobs/{jid}")
+    @app.get("/api/jobs/{jid}", response_model=JobStatus)
     def status(jid: str):
         with connect(cfg) as db:
             row = required(db.execute("SELECT id,kind,status,attempts,error FROM jobs WHERE id=%s", (jid,)).fetchone())
             return {**row, "result_id": jid if row["kind"] == "question" and row["status"] == "done" else None}
 
-    @app.post("/api/jobs/{jid}/retry", status_code=202)
+    @app.post("/api/jobs/{jid}/retry", status_code=202, response_model=JobReceipt)
     def retry(jid: str):
         with connect(cfg) as db:
             job = required(db.execute("SELECT status FROM jobs WHERE id=%s FOR UPDATE", (jid,)).fetchone())
@@ -114,7 +114,7 @@ def create_app(settings=None):
                 db.execute("UPDATE jobs SET status='queued',token=NULL,error=NULL,attempts=0 WHERE id=%s", (jid,))
             return {"job_id": jid}
 
-    @app.get("/api/analyses/{aid}")
+    @app.get("/api/analyses/{aid}", response_model=QuestionResult)
     def analysis(aid: str):
         with connect(cfg) as db:
             row = required(db.execute("SELECT status,result FROM jobs WHERE kind='question' AND id=%s", (aid,)).fetchone())

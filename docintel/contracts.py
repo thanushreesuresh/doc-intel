@@ -59,3 +59,41 @@ class EmbeddingProvider(Protocol):
     revision: str
     def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
     def embed_query(self, text: str) -> list[float]: ...
+
+
+class JobReceipt(BaseModel):
+    job_id: Identifier
+
+
+class UploadReceipt(JobReceipt):
+    id: Identifier
+    version_id: Identifier
+    status: Literal["queued", "running", "ready", "failed"]
+
+
+class LibraryDocument(UploadReceipt):
+    filename: str
+    pages: int = Field(ge=1)
+    warnings: list[str]
+    error: str | None
+
+
+class JobStatus(BaseModel):
+    id: Identifier
+    kind: Literal["ingest", "reindex", "question"]
+    status: Literal["queued", "running", "done", "failed"]
+    attempts: int = Field(ge=0)
+    error: str | None
+    result_id: str | None
+
+
+class Coverage(BaseModel):
+    filename: str
+    warnings: list[str]
+
+
+class QuestionResult(Answer):
+    question: Question
+    version_ids: list[Identifier]
+    coverage: list[Coverage]
+    provider: str
