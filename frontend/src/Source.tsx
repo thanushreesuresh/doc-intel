@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import type { PDFDocumentLoadingTask } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { Evidence } from './api';
 
-GlobalWorkerOptions.workerSrc = workerUrl;
 
 export function Source({ source }: { source: Evidence | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState('loading');
   useEffect(() => {
     if (!source) return;
-    const task = getDocument({ url: '/api/versions/' + source.version_id + '/file',
-                               useSystemFonts: true });
+    let task: PDFDocumentLoadingTask | undefined;
     let active = true;
     setState('loading');
     async function render() {
+      const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist');
+      if (!active) return;
+      GlobalWorkerOptions.workerSrc = workerUrl;
+      task = getDocument({ url: '/api/versions/' + source!.version_id + '/file', useSystemFonts: true });
       const pdf = await task.promise;
       const page = await pdf.getPage(source!.page);
       if (!active || !canvas.current) return;
@@ -25,7 +27,7 @@ export function Source({ source }: { source: Evidence | null }) {
       if (active) setState('ready');
     }
     render().catch(() => { if (active) setState('failed'); });
-    return () => { active = false; void task.destroy(); };
+    return () => { active = false; void task?.destroy(); };
   }, [source]);
   return <aside className="source"><h2>Source</h2>
     {source ? <>
