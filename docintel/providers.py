@@ -101,6 +101,6 @@ def generation_provider(name: str) -> GenerationProvider:
     key = os.getenv("OPENAI_API_KEY") or local.get("OPENAI_API_KEY")
     if not key:
         raise ProviderError("Configure OPENAI_API_KEY on the worker to enable OpenAI Q&A.")
-    model = os.getenv("OPENAI_MODEL") or local.get("OPENAI_MODEL") or "gpt-5-mini"
+    model = os.getenv("OPENAI_MODEL") or local.get("OPENAI_MODEL") or "gpt-5.4-mini"
     client = openai.OpenAI(api_key=key, base_url="https://api.openai.com/v1", timeout=40, max_retries=0)
     return OpenAIProvider(client, model)

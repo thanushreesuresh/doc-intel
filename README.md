@@ -1,6 +1,6 @@
 # DocIntel
 
-A local research workspace for uploading PDFs, asking questions within a selection of documents, and inspecting the physical PDF page behind each answer. Milestone 1 runs with a deterministic, extractive test adapter. It returns matching source passages, including contextualized table rows, and reports an evidence gap when it cannot verify a match.
+A local research workspace for uploading PDFs, asking questions within a selection of documents, and inspecting the physical PDF page behind each answer. By default, Milestone 1 runs with a deterministic, extractive test adapter. It returns matching source passages, including contextualized table rows, and reports an evidence gap when it cannot verify a match.
 
 ## Run the local workspace
 
@@ -36,6 +36,16 @@ Run one workspace at a time on port 8000. If you change embedding models for an 
 docker compose exec worker python -m docintel.reindex
 ```
 
+## OpenAI Q&A
+
+To opt in to hosted answers, keep `OPENAI_API_KEY` in the private, ignored project-root `.env` file. The OpenAI overlay mounts this file read-only in the worker. The worker sends the question and retrieved passage text to OpenAI, then checks each proposed claim against its cited passages in a separate request. DocIntel resolves citation IDs and page numbers locally. Provider errors appear as failed jobs and can be retried.
+
+```sh
+docker compose -f compose.yaml -f compose.openai.yaml up --build
+```
+
+For the lightweight parser and embeddings, add `-f compose.lite.yaml` before the OpenAI overlay. The model defaults to `gpt-5.4-mini`. Set `OPENAI_MODEL` in the backend environment or root `.env` to choose another Responses API model that supports structured output. For a directly launched API and worker, set `GENERATION_PROVIDER=openai` for both. The default remains `test`.
+
 ## Verification
 
 Use Python 3.12, Node 24 and pnpm 11.25.0. The integration suite provisions a disposable PostgreSQL/pgvector cluster via pgserver. Run it on a supported Linux or macOS host. Tesseract with English language data enables OCR in the lightweight parser. Without it, a scanned page with no text yields a coverage warning.
@@ -66,4 +76,4 @@ Use `python -m pytest -m "not browser"` for the backend suite. The browser test 
 | Workspace and source viewer | `frontend/src/` |
 | Approved architecture and later milestones | [Build guide](docs/BUILD_GUIDE.md) |
 
-The API exposes interactive documentation at [localhost:8000/docs](http://127.0.0.1:8000/docs). Live hosted generation is deferred. The extractive test adapter is deliberately conservative and does not measure general-purpose model answer quality.
+The API exposes interactive documentation at [localhost:8000/docs](http://127.0.0.1:8000/docs). To run the isolated live test on the synthetic trial fixture, use `DOCINTEL_LIVE_OPENAI=1 python -m pytest -q -s tests/test_live_openai.py`. This makes billable API calls. The standard suite skips it. The extractive test adapter is deliberately conservative and does not measure general-purpose model answer quality.

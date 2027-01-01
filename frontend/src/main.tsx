@@ -5,6 +5,14 @@ import { Source } from './Source';
 import './style.css';
 
 function App() {
+  const [provider, setProvider] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    api<{provider: string}>('health', {signal: abort.signal})
+      .then(info => setProvider(info.provider))
+      .catch(() => {});
+    return () => abort.abort();
+  }, []);
   const [papers, setPapers] = useState<Paper[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [question, setQuestion] = useState('');
@@ -110,7 +118,8 @@ function App() {
         <div className="form-actions"><small>{ready.length ? ready.length + ' selected' : 'Select an indexed PDF'}</small>
           <button className="primary" disabled={!ready.length || !question.trim() || sending || (!!job && !jobError)}>Ask</button></div>
       </form>
-      <p className="adapter">Local test adapter · returns matching source passages.</p>
+      {provider === 'test' && <p className="adapter">Local test adapter · returns matching source passages.</p>}
+      {provider === 'openai' && <p className="adapter">OpenAI · sends your question and selected passages for verification.</p>}
       {job && !jobError && <p role="status">Checking selected sources…</p>}
       {jobError && <p role="alert">{jobError} <button onClick={() => retry(job)}>Retry question</button></p>}
       {answer && <section aria-live="polite"><h2>Answer</h2><p className="hint">{answer.question}</p>

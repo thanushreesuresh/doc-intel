@@ -1,0 +1,15 @@
+services:
+  api:
+    environment:
+      GENERATION_PROVIDER: openai
+  worker:
+    environment:
+      GENERATION_PROVIDER: openai
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+    volumes:
+      - type: bind
+        source: ./.env
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
