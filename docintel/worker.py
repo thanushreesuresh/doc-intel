@@ -6,11 +6,12 @@ import time
 
 from psycopg.types.json import Jsonb
 
-from docintel.answering import answer, ExtractiveTestProvider
+from docintel.answering import answer
 from docintel.config import Settings
 from docintel.contracts import Ask
 from docintel.db import cleanup_files, connect, new_id, take_job
 from docintel.parsing import parse
+from docintel.providers import ProviderError, generation_provider
 from docintel.retrieval import embedding_provider, IndexUnavailable, retrieve
 
 
@@ -101,16 +102,15 @@ def run_one(settings):
                     evidence = retrieve(db, ask, model)
                     coverage = db.execute("""SELECT d.filename, v.warnings FROM versions v
                         JOIN documents d ON d.id=v.document_id WHERE v.id=ANY(%s)""", (ask.version_ids,)).fetchall()
-                if settings.generation != "test":
-                    raise ValueError("Unsupported generation provider")
-                result = answer(ask, evidence, ExtractiveTestProvider()).model_dump()
-                result.update(question=ask.question, version_ids=ask.version_ids, coverage=coverage, provider="test")
+                provider = generation_provider(settings.generation)
+                result = answer(ask, evidence, provider).model_dump()
+                result.update(question=ask.question, version_ids=ask.version_ids, coverage=coverage, provider=settings.generation)
                 with connect(settings) as db:
                     if owns(db, job):
                         complete(db, job, result)
     except Exception as error:
         logging.error("Job %s failed (%s)", job["id"], type(error).__name__)
-        message = str(error) if isinstance(error, IndexUnavailable) else "Processing failed. Check worker configuration and retry."
+        message = str(error) if isinstance(error, (IndexUnavailable, ProviderError)) else "Processing failed. Check worker configuration and retry."
         with connect(settings) as db:
             if owns(db, job):
                 db.execute("UPDATE jobs SET status='failed',error=%s,lease_until=NULL WHERE id=%s", (message, job["id"]))
