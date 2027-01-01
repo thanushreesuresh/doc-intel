@@ -56,7 +56,7 @@ class IndexUnavailable(RuntimeError):
     pass
 
 
-def retrieve(db, ask, model):
+def retrieve(db, ask, model, *, include_page_context=False):
     versions = db.execute("SELECT indexed_with FROM versions WHERE id=ANY(%s)",
                           (ask.version_ids,)).fetchall()
     if len(versions) != len(set(ask.version_ids)) or any(v["indexed_with"] != model.revision for v in versions):
@@ -85,4 +85,26 @@ def retrieve(db, ask, model):
         JOIN documents d ON d.id=v.document_id WHERE p.id=ANY(%s)
     """, (ids,)).fetchall()
     by_id = {r["id"]: Evidence.model_validate(r) for r in rows}
-    return [by_id[key] for key in ids]
+    ranked = [by_id[key] for key in ids]
+    if not include_page_context:
+        return ranked
+
+    # The native parser indexes printed lines. A continuation can have no terms
+    # in common with the question. Include complete short pages as citable context.
+    native_ids = {row["id"] for row in rows if row["method"] == "text"}
+    pages = dict.fromkeys((e.version_id, e.page) for e in ranked if e.id in native_ids)
+    for version, page in list(pages)[:2]:
+        context = db.execute("""
+            WITH page_lines AS (
+                SELECT p.*, d.filename FROM passages p JOIN versions v ON v.id=p.version_id
+                JOIN documents d ON d.id=v.document_id
+                WHERE p.version_id=%s AND p.page=%s AND p.method='text'
+            )
+            SELECT l.* FROM page_lines l
+            WHERE (SELECT count(*) <= 80 AND sum(length(text)) <= 6000 FROM page_lines)
+            ORDER BY (SELECT min(c.id) FROM chunks c WHERE c.passage_id=l.id), l.id
+        """, (version, page)).fetchall()
+        for row in context:
+            if row["id"] not in by_id:
+                ranked.append(Evidence.model_validate(row))
+    return ranked

@@ -99,7 +99,7 @@ def run_one(settings):
                 ask = Ask.model_validate(job["payload"])
                 with connect(settings) as db:
                     db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-                    evidence = retrieve(db, ask, model)
+                    evidence = retrieve(db, ask, model, include_page_context=settings.generation == "openai")
                     coverage = db.execute("""SELECT d.filename, v.warnings FROM versions v
                         JOIN documents d ON d.id=v.document_id WHERE v.id=ANY(%s)""", (ask.version_ids,)).fetchall()
                 provider = generation_provider(settings.generation)

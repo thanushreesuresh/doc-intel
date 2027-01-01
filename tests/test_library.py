@@ -43,3 +43,26 @@ def test_expired_worker_cannot_publish(workspace):
     api.delete("/api/documents/" + doc["id"])
     with connect(workspace) as db:
         assert not owns(db, second)
+
+
+def test_short_page_supplies_unmatched_continuation_only_from_selected_paper(workspace):
+    from docintel.contracts import Ask
+    from docintel.retrieval import TestEmbeddings, retrieve
+
+    model = TestEmbeddings()
+    with connect(workspace) as db:
+        for version in ("selected", "other"):
+            db.execute("INSERT INTO documents(id,digest,filename) VALUES (%s,%s,%s)", (version, version, version + ".pdf"))
+            db.execute("INSERT INTO versions(id,document_id,pages,parser,indexed_with) VALUES (%s,%s,2,'native',%s)",
+                       (version, version, model.revision))
+            lines = ["Widget specifications"] * 9 + ["A widget is made of", "two metal parts."]
+            for i, text in enumerate(lines):
+                pid = f"{version}-{i}"
+                db.execute("INSERT INTO passages VALUES (%s,%s,1,'',%s,'text',NULL)", (pid, version, text))
+                db.execute("INSERT INTO chunks(passage_id,text,embedding) VALUES (%s,%s,%s::vector)",
+                           (pid, text, str(model.embed_query(text))))
+        ask = Ask(question="widget", version_ids=["selected"])
+        assert "selected-10" not in {p.id for p in retrieve(db, ask, model)}
+        hits = retrieve(db, ask, model, include_page_context=True)
+        assert {"selected-9", "selected-10"} <= {p.id for p in hits}
+        assert all(p.version_id == "selected" and p.page == 1 for p in hits)
