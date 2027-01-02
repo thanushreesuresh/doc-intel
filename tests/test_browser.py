@@ -2,6 +2,7 @@
 from contextlib import ExitStack
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -28,7 +29,8 @@ def workspace_url(workspace):
     assert Path("frontend/dist/index.html").exists(), "Build frontend before the browser suite."
     models = os.getenv("DOCINTEL_E2E_MODELS") == "1"
     env = dict(os.environ, DOCINTEL_FILES=str(workspace.files), PDF_PARSER="docling" if models else "native",
-               EMBEDDING_PROVIDER="bge" if models else "test", GENERATION_PROVIDER="test")
+               EMBEDDING_PROVIDER="bge" if models else "test",
+               GENERATION_PROVIDER="openai" if os.getenv("DOCINTEL_BROWSER_OPENAI") == "1" else "test")
     with ExitStack() as resources:
         # Let the OS allocate a port, then pass the bound socket directly to Uvicorn.
         listener = resources.enter_context(socket.socket())
@@ -81,7 +83,8 @@ def check_citation_journey(url, page, *, models=False):
     expect(other).not_to_be_checked()
     page.get_by_label("Question", exact=True).fill("What was Group B's median latency at week 8?")
     page.get_by_role("button", name="Ask", exact=True).click()
-    expect(page.get_by_text("Median latency was 120 ms (Group: Group B, Visit: Week 8).", exact=True)).to_be_visible(timeout=15000)
+    answer = page.locator('.questions [aria-live="polite"]')
+    expect(answer.locator("div > p").filter(has_text=re.compile(r"\b120\s*(ms|milliseconds?)\b", re.I)).first).to_be_visible(timeout=90000)
     expect(page.get_by_text("Reference", exact=True)).to_be_visible()
     expect(page.locator("blockquote")).to_contain_text("Median latency (ms): 120")
     cite = page.get_by_role("button", name="trial.pdf, PDF p. 4")
@@ -97,7 +100,7 @@ def check_citation_journey(url, page, *, models=False):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.get_by_label("Question", exact=True).fill("What was Group B's median latency at week 12?")
     page.get_by_role("button", name="Ask", exact=True).click()
-    expect(page.get_by_role("heading", name="Evidence gap")).to_be_visible(timeout=15000)
+    expect(page.get_by_role("heading", name="Evidence gap")).to_be_visible(timeout=90000)
     expect(cite).to_have_count(0)
     expect(page.locator("canvas")).to_have_count(0)
     assert errors == []
