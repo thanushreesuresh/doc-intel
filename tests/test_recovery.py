@@ -69,3 +69,55 @@ def test_atomic_reindex_preserves_evidence_and_question_failure_is_distinct(work
     worker.run_one(replace(workspace, generation="unavailable"))
     assert client.get("/api/jobs/" + job).json()["status"] == "failed"
     assert client.get("/api/analyses/" + job).status_code == 409
+
+
+def _parse_until_killed(settings, entered):
+    from threading import Event
+    from unittest.mock import patch
+    from docintel.parsing import read_native
+
+    def paused(path):
+        for passage in read_native(path):
+            yield passage
+            entered.set()
+            Event().wait()
+
+    with patch("docintel.parsing.read_native", paused):
+        worker.run_one(settings)
+
+
+def test_process_death_mid_parse_keeps_one_copy_and_coverage(workspace, mixed_scan):
+    import multiprocessing
+    from collections import Counter
+    from docintel.parsing import parse
+
+    api = TestClient(create_app(workspace))
+    doc = api.post("/api/documents", files={"file": ("mixed.pdf", mixed_scan.read_bytes())}).json()
+    ctx = multiprocessing.get_context("spawn")
+    entered = ctx.Event()
+    child = ctx.Process(target=_parse_until_killed, args=(workspace, entered))
+    child.start()
+    try:
+        assert entered.wait(timeout=30)
+        assert api.get("/api/jobs/" + doc["job_id"]).json()["status"] == "running"
+    finally:
+        child.kill()
+        child.join(timeout=10)
+    assert child.exitcode is not None and child.exitcode != 0
+    with connect(workspace) as db:
+        assert db.execute("SELECT id FROM passages").fetchall() == []
+        assert db.execute("SELECT id FROM chunks").fetchall() == []
+        db.execute("UPDATE jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (doc["job_id"],))
+    assert worker.run_one(workspace)
+    assert api.get("/api/jobs/" + doc["job_id"]).json()["attempts"] == 2
+    expected, warnings = parse(mixed_scan, "native", 5)
+    paper, = api.get("/api/documents").json()
+    assert paper["status"] == "ready" and paper["warnings"] == warnings
+    assert "PDF page 5 has no readable evidence." in warnings
+    with connect(workspace) as db:
+        rows = db.execute("SELECT page, text, method FROM passages WHERE version_id=%s", (doc["version_id"],)).fetchall()
+        assert Counter((r["page"], r["text"], r["method"]) for r in rows) == Counter(
+            (p.page, p.text, p.method) for p in expected)
+        # Each passage in this short fixture fits in a single chunk.
+        assert db.execute("SELECT count(*) AS n FROM chunks").fetchone()["n"] == len(expected)
+    assert not worker.run_one(workspace)
