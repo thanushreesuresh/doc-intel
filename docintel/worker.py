@@ -12,7 +12,7 @@ from docintel.contracts import Ask
 from docintel.db import cleanup_files, connect, new_id, take_job
 from docintel.parsing import parse
 from docintel.providers import ProviderError, generation_provider
-from docintel.retrieval import embedding_provider, IndexUnavailable, retrieve
+from docintel.retrieval import embedding_provider, IndexUnavailable, passage_chunks, retrieve
 
 
 @contextmanager
@@ -60,7 +60,7 @@ def index_document(settings, job, model):
     if records is None:
         items, warnings = parse(settings.files / (source["document_id"] + ".pdf"), source["parser"], source["pages"])
         records = [dict(id=new_id(), page=i.page, text=i.text, section=i.section, method=i.method, region=i.region) for i in items]
-    chunks = [(r["id"], chunk) for r in records for chunk in model.chunks(r["text"])]
+    chunks = [chunk for record in records for chunk in passage_chunks(record, model)]
     with connect(settings) as db:
         # Stage batches privately. No partial index becomes available to readers.
         db.execute("CREATE TEMP TABLE pending_chunks(passage_id text, text text, embedding vector) ON COMMIT DROP")

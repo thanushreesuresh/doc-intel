@@ -6,13 +6,26 @@ import re
 from docintel.contracts import Evidence
 
 
+def passage_chunks(record, model):
+    """Keep citation IDs on every chunk and repeat column names for split rows."""
+    text = record["text"]
+    chunks = model.chunks(text)
+    if record["method"] == "table" and len(chunks) > 1:
+        headers = [cell.partition(":")[0] for cell in text.split(" | ") if ":" in cell]
+        if headers:
+            chunks = model.chunks(text, context="Columns: " + " | ".join(headers))
+    return [(record["id"], chunk) for chunk in chunks]
+
+
 class TestEmbeddings:
     """Offline lexical vectors for CI. No downloaded model or semantic inference."""
     revision = "test-hash-128-v1"
 
-    def chunks(self, text):
+    def chunks(self, text, *, context=""):
         tokens = text.split()
-        return [" ".join(tokens[i:i+160]) for i in range(0, len(tokens), 160)]
+        header = context.split()[:80]
+        size = 160 - len(header)
+        return [" ".join(header + tokens[i:i+size]) for i in range(0, len(tokens), size)]
 
     def embed_query(self, text):
         vector = [0.0] * 128
@@ -33,12 +46,32 @@ class BgeEmbeddings:
         name, revision = self.revision.split("@")
         self.model = SentenceTransformer(name, revision=revision, device="cpu")
 
-    def chunks(self, text):
-        tokens = self.model.tokenizer(text, add_special_tokens=False, truncation=False,
-                                      return_offsets_mapping=True)["offset_mapping"]
-        size = self.model.max_seq_length - self.model.tokenizer.num_special_tokens_to_add()
-        return [text[group[0][0]:group[-1][1]] for i in range(0, len(tokens), size)
-                if (group := tokens[i:i+size])]
+    def chunks(self, text, *, context=""):
+        tokenizer = self.model.tokenizer
+        limit = self.model.max_seq_length - tokenizer.num_special_tokens_to_add()
+
+        def offsets(value):
+            return tokenizer(value, add_special_tokens=False, truncation=False,
+                             return_offsets_mapping=True, verbose=False)["offset_mapping"]
+
+        header = offsets(context)
+        if len(header) > limit // 2:
+            context = context[:header[limit // 2 - 1][1]]
+        prefix = context + "\n" if context else ""
+        size = limit - len(offsets(prefix))
+        tokens = offsets(text)
+        chunks = []
+        start = 0
+        while start < len(tokens):
+            end = min(start + size, len(tokens))
+            chunk = prefix + text[tokens[start][0]:tokens[end - 1][1]]
+            # A WordPiece at the start of a new slice can tokenize differently.
+            while len(offsets(chunk)) > limit:
+                end -= 1
+                chunk = prefix + text[tokens[start][0]:tokens[end - 1][1]]
+            chunks.append(chunk)
+            start = end
+        return chunks
 
     def embed_documents(self, texts):
         return self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False).tolist()
