@@ -137,9 +137,12 @@ def test_individual_upload_retry_and_partial_answer(workspace_url, page, mixed_s
     version = next(d["version_id"] for d in docs if d["filename"] == "trial.pdf")
     citation = {"id": "fixture-row", "version_id": version, "page": 4, "filename": "trial.pdf",
                 "text": "Group: Group B | Visit: Week 8 | Median latency (ms): 120", "section": "Results", "region": None}
+    protocol = dict(citation, id="protocol", page=1, section="Trial protocol",
+                    text="Latency study using a synthetic workload.")
     partial = {"status": "partial", "question": "What happened at weeks 8 and 12?", "coverage": [],
                "version_ids": [version], "provider": "test",
-               "claims": [{"text": "Group B recorded 120 ms at week 8.", "citations": [citation]}],
+               "claims": [{"text": "Group B recorded 120 ms at week 8.", "citations": [citation]},
+                          {"text": "The study used a synthetic workload.", "citations": [protocol]}],
                "gaps": ["Week 12 was not reported."]}
     retried = False
 
@@ -165,6 +168,10 @@ def test_individual_upload_retry_and_partial_answer(workspace_url, page, mixed_s
     expect(page.locator("blockquote")).to_have_text(citation["text"])
     expect(page.get_by_label("Original PDF page 4")).to_have_attribute("data-state", "ready")
     expect(page.get_by_label("Cited region")).to_have_count(0)
+    page.get_by_role("button", name="trial.pdf, PDF p. 1").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("blockquote")).to_have_text(protocol["text"])
+    expect(page.get_by_label("Original PDF page 1")).to_have_attribute("data-state", "ready")
     trial.uncheck()
     expect(ask).to_be_disabled()
     expect(page.locator("blockquote")).to_have_count(0)
