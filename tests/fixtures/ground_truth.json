@@ -1,0 +1,11 @@
+{
+  "trial.pdf": [
+    {"page": 1, "method": "text", "contains": ["Trial protocol", "synthetic workload"]},
+    {"page": 2, "method": "text", "contains": ["Methods", "week 8 assessment"]},
+    {"page": 3, "method": "ocr", "contains": ["both groups used identical clocks"]},
+    {"page": 4, "method": "table", "contains": ["Group B", "Week 8", "Median latency (ms): 120"], "printed_label": "2"}
+  ],
+  "comparison.pdf": [
+    {"page": 1, "method": "text", "contains": ["Replication", "Findings", "Week 8 median latency was 175 ms."]}
+  ]
+}
