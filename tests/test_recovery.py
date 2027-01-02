@@ -121,3 +121,27 @@ def test_process_death_mid_parse_keeps_one_copy_and_coverage(workspace, mixed_sc
         # Each passage in this short fixture fits in a single chunk.
         assert db.execute("SELECT count(*) AS n FROM chunks").fetchone()["n"] == len(expected)
     assert not worker.run_one(workspace)
+
+
+def test_deleting_a_leased_document_preserves_other_answers(workspace):
+    from docintel.db import take_job
+
+    api = TestClient(create_app(workspace))
+    other = api.post("/api/documents", files={"file": ("comparison.pdf", (PAPERS / "comparison.pdf").read_bytes())}).json()
+    assert worker.run_one(workspace)
+    ask = {"question": "What was median latency at week 8?", "version_ids": [other["version_id"]]}
+    answer_id = api.post("/api/analyses", json=ask).json()["job_id"]
+    assert worker.run_one(workspace)
+    before = api.get("/api/analyses/" + answer_id).json()
+    assert before["status"] == "answered"
+    trial = api.post("/api/documents", files={"file": ("trial.pdf", (PAPERS / "trial.pdf").read_bytes())}).json()
+    with connect(workspace) as db:
+        lease = take_job(db)
+        assert lease["id"] == trial["job_id"]
+    assert api.delete("/api/documents/" + trial["id"]).status_code == 204
+    worker.index_document(workspace, lease, SmallVectors())
+    assert api.get("/api/jobs/" + trial["job_id"]).status_code == 404
+    assert api.get("/api/analyses/" + answer_id).json() == before
+    assert {f.name for f in workspace.files.iterdir()} == {other["id"] + ".pdf"}
+    with connect(workspace) as db:
+        assert db.execute("SELECT DISTINCT version_id FROM passages").fetchall() == [{"version_id": other["version_id"]}]
