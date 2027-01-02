@@ -66,3 +66,35 @@ def test_short_page_supplies_unmatched_continuation_only_from_selected_paper(wor
         hits = retrieve(db, ask, model, include_page_context=True)
         assert {"selected-9", "selected-10"} <= {p.id for p in hits}
         assert all(p.version_id == "selected" and p.page == 1 for p in hits)
+
+
+def test_claim_links_backfill_and_reject_orphan_publication(workspace):
+    import pytest
+    from alembic import command
+    from alembic.config import Config
+    from psycopg.errors import ForeignKeyViolation
+    from psycopg.types.json import Jsonb
+
+    config = Config("alembic.ini")
+    command.downgrade(config, "002_evidence_regions")
+    api = TestClient(create_app(workspace))
+    doc = api.post("/api/documents", files={"file": ("trial.pdf", (PAPERS / "trial.pdf").read_bytes())}).json()
+    assert run_one(workspace)
+    ask = {"version_ids": [doc["version_id"]], "question": "What was Group B's median latency at week 8?"}
+    job = api.post("/api/analyses", json=ask).json()["job_id"]
+    assert run_one(workspace)
+    result = api.get("/api/analyses/" + job).json()
+    citation = result["claims"][0]["citations"][0]
+    command.upgrade(config, "head")
+    with connect(workspace) as db:
+        assert db.execute("SELECT * FROM claim_evidence").fetchall() == [
+            {"job_id": job, "claim_number": 1, "passage_id": citation["id"]}
+        ]
+        citation["id"] = "missing-passage"
+        with pytest.raises(ForeignKeyViolation), db.transaction():
+            db.execute("UPDATE jobs SET result=%s WHERE id=%s", (Jsonb(result), job))
+    assert api.get("/api/analyses/" + job).json() != result
+    assert api.get("/api/evidence/missing-passage").status_code == 404
+    assert api.delete("/api/documents/" + doc["id"]).status_code == 204
+    with connect(workspace) as db:
+        assert db.execute("SELECT * FROM claim_evidence").fetchall() == []
