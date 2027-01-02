@@ -48,7 +48,11 @@ function App() {
         if (info.status === 'failed') setJobError(info.error);
         else if (info.status === 'done') {
           const result = await api<Answer>('analyses/' + info.result_id);
-          if (active) { setAnswer(result); setJob(''); }
+          if (active) {
+            setAnswer(result);
+            setSource(result.claims[0]?.citations[0] ?? null);
+            setJob('');
+          }
         } else timer = setTimeout(watch, 400);
       } catch (err) { if (active) { setError(errorMessage(err)); setJob(''); } }
     }
@@ -124,7 +128,7 @@ function App() {
       {jobError && <p role="alert">{jobError} <button onClick={() => retry(job)}>Retry question</button></p>}
       {answer && <section aria-live="polite"><h2>Answer</h2><p className="hint">{answer.question}</p>
         {answer.claims.map((claim, i) => <div key={i}><p>{claim.text}</p>
-          {claim.citations.map(c => <button className="citation" key={c.id} onClick={() => setSource(c)}>{c.filename}, PDF p. {c.page}</button>)}</div>)}
+          <small>{claim.citations.length === 1 ? 'Reference' : 'References'}</small>{claim.citations.map(c => <button className="citation" key={c.id} onClick={() => setSource(c)}>{c.filename}, PDF p. {c.page}</button>)}</div>)}
         {answer.gaps.length > 0 && <h3>Evidence gap</h3>}{answer.gaps.map((g, i) => <p key={i}>{g}</p>)}
         {answer.coverage.flatMap(c => c.warnings.map(w => <p className="hint" key={c.filename + w}>{c.filename} · {w}</p>))}
       </section>}

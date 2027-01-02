@@ -13,16 +13,35 @@ def words(text):
     return (set(re.findall(r"[a-z0-9]+", lower)) - STOP) | conditions
 
 
+def extractive_answer(text):
+    """Read a single measured value from a labeled row, retaining every qualifier."""
+    fields = [cell.partition(": ") for cell in text.split(" | ")]
+    if len(fields) < 2 or any(not sep or not label or not value for label, sep, value in fields):
+        return text
+    measurements = []
+    qualifiers = []
+    for label, _, value in fields:
+        metric = re.fullmatch(r"(.+) \(([^()]+)\)", label)
+        if metric and re.fullmatch(r"[+-]?\d+(?:\.\d+)?", value):
+            measurements.append(f"{metric[1]} was {value} {metric[2]}")
+        else:
+            qualifiers.append(f"{label}: {value}")
+    if len(measurements) != 1 or not qualifiers:
+        return text
+    return f"{measurements[0]} ({', '.join(qualifiers)})."
+
+
 class ExtractiveTestProvider:
     def supports(self, question, claim, evidence):
         needed = words(question)
-        return bool(needed) and any(claim == e.text and needed <= words(e.text) for e in evidence)
+        return bool(needed) and any(claim in (e.text, extractive_answer(e.text)) and needed <= words(e.text) for e in evidence)
 
     def propose(self, question, evidence):
         # Deliberately conservative. Preserve the actual row, value, unit, and conditions.
         for passage in evidence:
-            if len(passage.text) <= 2000 and self.supports(question, passage.text, [passage]):
-                return Draft(claims=[ProposedClaim(text=passage.text, evidence_ids=[passage.id])])
+            text = extractive_answer(passage.text)
+            if len(text) <= 2000 and self.supports(question, text, [passage]):
+                return Draft(claims=[ProposedClaim(text=text, evidence_ids=[passage.id])])
         return Draft(gaps=[GAP])
 
 

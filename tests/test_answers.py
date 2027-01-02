@@ -8,6 +8,7 @@ ASK = Ask(question="What was Group B's median latency at week 8?", version_ids=[
 
 def test_specific_measurement():
     result = answer(ASK, [ROW], ExtractiveTestProvider())
+    assert result.claims[0].text == "Median latency was 120 ms (Group: Group B, Visit: Week 8)."
     assert result.claims[0].citations == [ROW]
     assert result.status == "answered"
     for question in ["What was Group A's median latency at week 8?", "What was Group B's latency at week 12?"]:
