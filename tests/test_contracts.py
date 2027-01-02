@@ -28,3 +28,22 @@ def test_public_schema_names_the_client_payloads():
     ]:
         schema = spec["paths"][path][method]["responses"][code]["content"]["application/json"]["schema"]
         assert schema["$ref"].endswith("/" + model)
+
+
+def test_failed_job_and_answer_examples_validate():
+    from docintel.contracts import JobStatus, QuestionResult
+
+    failed = JobStatus(id="job", kind="question", status="failed", attempts=1,
+                       error="The provider is unavailable.", result_id=None)
+    assert failed.model_dump()["result_id"] is None
+    citation = dict(id="row", version_id="trial", filename="trial.pdf", page=4,
+                    section="Results", text="Group: Group B | Visit: Week 8 | Median latency (ms): 120")
+    claim = {"text": "Group B recorded 120 ms at week 8.", "citations": [citation]}
+    for status, claims, gaps in [
+        ("answered", [claim], []),
+        ("partial", [claim], ["Week 12 was not reported."]),
+        ("insufficient_evidence", [], ["Week 12 was not reported."]),
+    ]:
+        result = QuestionResult(status=status, claims=claims, gaps=gaps, question="What was recorded?",
+                                version_ids=["trial"], coverage=[], provider="test")
+        assert QuestionResult.model_validate_json(result.model_dump_json()) == result

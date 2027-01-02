@@ -24,3 +24,16 @@ def test_unknown_id_and_wrong_unit_cannot_be_published():
 
     result = answer(ASK, [ROW], Faulty())
     assert result.status == "partial" and len(result.claims) == 1
+
+
+def test_wrong_group_altered_excerpt_and_out_of_scope_source_are_rejected():
+    other = ROW.model_copy(update={"id": "foreign", "version_id": "other"})
+    class Faulty(ExtractiveTestProvider):
+        def propose(self, question, evidence):
+            return Draft(claims=[
+                ProposedClaim(text=ROW.text.replace("Group B", "Group A"), evidence_ids=["row"]),
+                ProposedClaim(text=ROW.text.replace("120", "125"), evidence_ids=["row"]),
+                ProposedClaim(text=other.text, evidence_ids=["foreign"]),
+            ])
+    result = answer(ASK, [ROW, other], Faulty())
+    assert result.status == "insufficient_evidence" and result.claims == []
