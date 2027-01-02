@@ -16,8 +16,8 @@ Open [the local workspace](http://127.0.0.1:8000). The first build downloads sof
 
 1. Upload `tests/fixtures/trial.pdf` and `tests/fixtures/comparison.pdf` together.
 2. Wait for **ready**, then select **trial.pdf** only.
-3. Ask **What was Group B's median latency at week 8?** The answer contains the Group B row with week 8 and median latency of 120 ms.
-4. Select **trial.pdf, PDF p. 4**. The source panel shows the excerpt and highlights its region on the original fourth page. Its printed page label is 2.
+3. Ask **What was Group B's median latency at week 8?** The answer gives 120 ms for Group B at week 8. Its reference appears below the answer, and the source panel opens the original passage and page.
+4. Select **trial.pdf, PDF p. 4** to revisit the source. The source panel shows the excerpt and highlights its region on the original fourth page. Its printed page label is 2.
 5. Change the question to **What was Group B's median latency at week 12?** The test adapter reports an evidence gap. Unreadable pages are listed separately.
 
 Duplicate bytes reuse the same document and ingestion job. Retry a failed upload or indexing job from the library. Deleting a document also invalidates answers that used it. The default file limit is 32 MiB and 1,000 pages. The app is intended for a single user on loopback.
@@ -65,6 +65,24 @@ To repeat the browser journey with the full local model stack, install CPU PyTor
 
 Use `python -m pytest -m "not browser"` for the backend suite. The browser test starts a separate API and worker and renders the built frontend. To save its desktop screenshot, set `DOCINTEL_TEST_SCREENSHOT` to an output PNG path.
 
+### Clean Docker Compose acceptance test
+
+From the repository root, use a unique project name and an automatically assigned loopback port. With the Python test dependencies and Playwright Chromium installed, the following runs the browser journey against the containers and removes that test project's volumes when the shell exits.
+
+```sh
+(
+  set -eu
+  export COMPOSE_PROJECT_NAME="docintel-check-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+  export COMPOSE_FILE=compose.yaml:compose.lite.yaml DOCINTEL_PORT=0
+  trap 'docker compose down --volumes' EXIT
+  docker compose up -d --build --wait
+  export DOCINTEL_COMPOSE_URL="http://$(docker compose port api 8000)"
+  python -m pytest -q tests/test_browser.py::test_clean_compose_workspace
+)
+```
+
+Use `COMPOSE_FILE=compose.yaml` and `DOCINTEL_E2E_MODELS=1` for the Docling/BGE worker. To check exact-term and paraphrased retrieval offline, install the model dependencies and cache the pinned BGE revision, then run `HF_HUB_OFFLINE=1 DOCINTEL_TEST_BGE=1 python -m pytest -q tests/test_retrieval.py`.
+
 ## Code map
 
 | Area | Entry point |
@@ -76,4 +94,4 @@ Use `python -m pytest -m "not browser"` for the backend suite. The browser test 
 | Workspace and source viewer | `frontend/src/` |
 | Approved architecture and later milestones | [Build guide](docs/BUILD_GUIDE.md) |
 
-The API exposes interactive documentation at [localhost:8000/docs](http://127.0.0.1:8000/docs). To run the isolated live test on the synthetic trial fixture, use `DOCINTEL_LIVE_OPENAI=1 python -m pytest -q -s tests/test_live_openai.py`. This makes billable API calls. The standard suite skips it. The extractive test adapter is deliberately conservative and does not measure general-purpose model answer quality.
+The API exposes interactive documentation at [localhost:8000/docs](http://127.0.0.1:8000/docs). To run the isolated live test on the synthetic trial fixture, use `DOCINTEL_LIVE_OPENAI=1 python -m pytest -q -s tests/test_live_openai.py`. To see the same live answer followed by the reference in Chromium, run `DOCINTEL_BROWSER_OPENAI=1 python -m pytest -q tests/test_browser.py::test_upload_question_and_cited_page`. Both live checks make billable API calls. The standard suite runs without a key. The extractive test adapter is deliberately conservative and does not measure general-purpose model answer quality.

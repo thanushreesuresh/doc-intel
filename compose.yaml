@@ -34,8 +34,13 @@ services:
         condition: service_healthy
   api:
     <<: *app
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${DOCINTEL_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully

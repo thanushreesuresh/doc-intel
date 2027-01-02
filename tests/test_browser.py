@@ -178,3 +178,12 @@ def test_individual_upload_retry_and_partial_answer(workspace_url, page, mixed_s
     trial.uncheck()
     expect(ask).to_be_disabled()
     expect(page.locator("blockquote")).to_have_count(0)
+
+
+@pytest.mark.browser
+@pytest.mark.skipif(not os.getenv("DOCINTEL_COMPOSE_URL"), reason="requires a fresh Compose project")
+def test_clean_compose_workspace(page):
+    url = os.environ["DOCINTEL_COMPOSE_URL"].rstrip("/")
+    response = page.request.get(url + "/api/documents")
+    assert response.ok and response.json() == [], "Use a fresh Compose project with empty volumes"
+    check_citation_journey(url, page, models=os.getenv("DOCINTEL_E2E_MODELS") == "1")
