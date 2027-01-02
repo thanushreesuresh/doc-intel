@@ -1,6 +1,6 @@
 # DocIntel build guide
 
-**Status — Milestone 1 approved for local implementation.** The owner deferred the hosted provider key and requested verification with the test adapter. See the [workspace README](../README.md) for the implemented startup and test commands. Later milestones remain planned.
+**Milestone 1 complete — Upload and cited Q&A.** The acceptance tests cover upload, OCR coverage, worker recovery, scoped retrieval, claim verification, and opening the physical source page. The test adapter and live OpenAI browser journeys both returned 120 ms for Group B at week 8 and identified the missing week 12 result. The same browser journey passed on fresh Docker Compose volumes with both the lightweight worker and the default Docling/BGE worker. Later milestones remain planned. [Startup and verification commands](../README.md#verification)
 
 ## 1. What the first release should do
 
